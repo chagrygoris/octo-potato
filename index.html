@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Книжная карта</title>
+<meta name="claude:search" content="Интерактивная книжная карта в стиле старинной морской карты: пергамент, чернильные линии, роза ветров. В центре овал «Книжная карта», от него четыре ветви с именами писателей, за каждой — атмосферная картинка: замок с воронами, рыцари в тумане, ковбой под луной, парусник под звёздами. Карту можно приближать и двигать, а нажатие на книгу открывает карточку с описанием и советами, что почитать дальше.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Playfair+Display:wght@600;700&display=swap&subset=cyrillic">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#D6BC8C,#241a12);--ink:#3A2A1C;--sepia:#6B4A2B;--red:#8C2F1F;--parch:#EEDDB8;--card:#F3E6C8;--halo:rgba(241,228,198,.86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'Cormorant Garamond',Georgia,serif;overflow:hidden}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#vp.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--parch);box-shadow:0 12px 40px rgba(20,12,4,.35)}
+.deco,#links{position:absolute;left:0;top:0;pointer-events:none}
+.photo{position:absolute;background:center/cover no-repeat;pointer-events:none;opacity:.9}
+.centre,.branch{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Playfair Display',Georgia,serif;transform:translate(-50%,-50%);white-space:nowrap}
+.centre{width:320px;height:120px;padding:10px 20px;background:var(--ink);color:#F4E7C8;border-radius:60px;box-shadow:0 0 0 5px #EEDDB8,0 0 0 6.5px #3A2A1C,0 0 0 11px #EEDDB8,0 0 0 12px rgba(58,42,28,.5),0 10px 24px rgba(58,42,28,.25);font-size:38px;line-height:1.1;font-weight:700;letter-spacing:.01em}
+.branch{height:80px;padding:10px 34px;border-radius:40px;background:#E9D7AF;border:1.5px solid var(--ink);box-shadow:inset 0 0 0 4px #E9D7AF,inset 0 0 0 5px rgba(58,42,28,.45),0 0 0 5px rgba(238,221,184,.7),0 6px 18px rgba(30,20,10,.3);font-size:27px;line-height:1.2;font-weight:700;color:var(--ink)}
+.leaf{position:absolute;width:310px;height:92px;padding:0 4px 0;display:flex;flex-direction:column;justify-content:flex-end;background:transparent;border:0;border-bottom:2px solid var(--sepia);border-radius:6px 6px 0 0;font-family:'Cormorant Garamond',Georgia,serif;color:var(--ink);cursor:pointer;transition:border-color .2s}
+.leaf>span{display:inline-block;max-width:100%;padding:3px 8px 5px;border-radius:10px;background:var(--halo);box-shadow:0 0 14px 8px var(--halo);transition:background .2s,box-shadow .2s}
+.leaf.L{text-align:right;align-items:flex-end}.leaf.R{text-align:left;align-items:flex-start}
+.leaf .t{font-size:23px;line-height:1.12;font-weight:700}
+.leaf .a{font-size:19px;line-height:1.35;font-style:italic;font-weight:600;color:var(--sepia)}
+.leaf:hover,.leaf.near{border-bottom-color:var(--red)}
+.leaf:hover>span,.leaf.near>span{--halo:rgba(246,233,205,.95)}
+.leaf:hover .t{color:#2a1c10}
+.leaf:focus-visible{outline:2px dashed var(--red);outline-offset:6px}
+.leaf.open{border-bottom:3px solid var(--red)}
+.leaf.open>span{--halo:rgba(248,237,212,.97)}
+</style>
+<div id="vp">
+<div id="world">
+<svg class="deco" aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+<radialGradient id="pg" cx="50%" cy="48%" r="75%"><stop offset="0" stop-color="#F7EDD5"/><stop offset="0.6" stop-color="#EEDDB8"/><stop offset="1" stop-color="#D6BC8C"/></radialGradient>
+<filter id="mottle" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.006" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.30  0 0 0 0 0.12  0 0 0 0.9 -0.32"/></filter>
+</defs>
+<rect width="1920" height="1080" fill="url(#pg)"/>
+<rect width="1920" height="1080" filter="url(#mottle)" opacity="0.55"/>
+<line x1="960" y1="925" x2="3560" y2="925" stroke="#8A6A45" stroke-width="0.8" opacity="0.22"/>
+<line x1="960" y1="925" x2="3362" y2="1920" stroke="#8A6A45" stroke-width="0.8" opacity="0.12"/>
+<line x1="960" y1="925" x2="2798" y2="2763" stroke="#8A6A45" stroke-width="0.8" opacity="0.22"/>
+<line x1="960" y1="925" x2="1955" y2="3327" stroke="#8A6A45" stroke-width="0.8" opacity="0.12"/>
+<line x1="960" y1="925" x2="960" y2="3525" stroke="#8A6A45" stroke-width="0.8" opacity="0.22"/>
+<line x1="960" y1="925" x2="-35" y2="3327" stroke="#8A6A45" stroke-width="0.8" opacity="0.12"/>
+<line x1="960" y1="925" x2="-878" y2="2763" stroke="#8A6A45" stroke-width="0.8" opacity="0.22"/>
+<line x1="960" y1="925" x2="-1442" y2="1920" stroke="#8A6A45" stroke-width="0.8" opacity="0.12"/>
+<line x1="960" y1="925" x2="-1640" y2="925" stroke="#8A6A45" stroke-width="0.8" opacity="0.22"/>
+<line x1="960" y1="925" x2="-1442" y2="-70" stroke="#8A6A45" stroke-width="0.8" opacity="0.12"/>
+<line x1="960" y1="925" x2="-878" y2="-913" stroke="#8A6A45" stroke-width="0.8" opacity="0.22"/>
+<line x1="960" y1="925" x2="-35" y2="-1477" stroke="#8A6A45" stroke-width="0.8" opacity="0.12"/>
+<line x1="960" y1="925" x2="960" y2="-1675" stroke="#8A6A45" stroke-width="0.8" opacity="0.22"/>
+<line x1="960" y1="925" x2="1955" y2="-1477" stroke="#8A6A45" stroke-width="0.8" opacity="0.12"/>
+<line x1="960" y1="925" x2="2798" y2="-913" stroke="#8A6A45" stroke-width="0.8" opacity="0.22"/>
+<line x1="960" y1="925" x2="3362" y2="-70" stroke="#8A6A45" stroke-width="0.8" opacity="0.12"/>
+</svg>
+<div id="photos"></div>
+<svg class="deco top" aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0.36  0 0 0 0 0.25  0 0 0 0 0.14  0 0 0 0.55 0"/></filter></defs>
+<rect width="1920" height="1080" filter="url(#grain)" opacity="0.2"/>
+<path d="M0 0H1920V1080H0Z M28 28V1052H1892V28Z" fill="#D2B683" fill-rule="evenodd"/>
+<rect x="28" y="28" width="1864" height="1024" fill="none" stroke="#3A2A1C" stroke-width="2.2"/>
+<rect x="38" y="38" width="1844" height="1004" fill="none" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="78" y1="38" x2="78" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="78" y1="1042" x2="78" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="118" y1="38" x2="118" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="118" y1="1042" x2="118" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="158" y1="38" x2="158" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="158" y1="1042" x2="158" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="198" y1="38" x2="198" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="198" y1="1042" x2="198" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="238" y1="38" x2="238" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="238" y1="1042" x2="238" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="278" y1="38" x2="278" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="278" y1="1042" x2="278" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="318" y1="38" x2="318" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="318" y1="1042" x2="318" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="358" y1="38" x2="358" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="358" y1="1042" x2="358" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="398" y1="38" x2="398" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="398" y1="1042" x2="398" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="438" y1="38" x2="438" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="438" y1="1042" x2="438" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="478" y1="38" x2="478" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="478" y1="1042" x2="478" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="518" y1="38" x2="518" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="518" y1="1042" x2="518" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="558" y1="38" x2="558" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="558" y1="1042" x2="558" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="598" y1="38" x2="598" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="598" y1="1042" x2="598" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="638" y1="38" x2="638" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="638" y1="1042" x2="638" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="678" y1="38" x2="678" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="678" y1="1042" x2="678" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="718" y1="38" x2="718" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="718" y1="1042" x2="718" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="758" y1="38" x2="758" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="758" y1="1042" x2="758" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="798" y1="38" x2="798" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="798" y1="1042" x2="798" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="838" y1="38" x2="838" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="838" y1="1042" x2="838" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="878" y1="38" x2="878" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="878" y1="1042" x2="878" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="918" y1="38" x2="918" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="918" y1="1042" x2="918" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="958" y1="38" x2="958" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="958" y1="1042" x2="958" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="998" y1="38" x2="998" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="998" y1="1042" x2="998" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1038" y1="38" x2="1038" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1038" y1="1042" x2="1038" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1078" y1="38" x2="1078" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1078" y1="1042" x2="1078" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1118" y1="38" x2="1118" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1118" y1="1042" x2="1118" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1158" y1="38" x2="1158" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1158" y1="1042" x2="1158" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1198" y1="38" x2="1198" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1198" y1="1042" x2="1198" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1238" y1="38" x2="1238" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1238" y1="1042" x2="1238" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1278" y1="38" x2="1278" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1278" y1="1042" x2="1278" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1318" y1="38" x2="1318" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1318" y1="1042" x2="1318" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1358" y1="38" x2="1358" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1358" y1="1042" x2="1358" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1398" y1="38" x2="1398" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1398" y1="1042" x2="1398" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1438" y1="38" x2="1438" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1438" y1="1042" x2="1438" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1478" y1="38" x2="1478" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1478" y1="1042" x2="1478" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1518" y1="38" x2="1518" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1518" y1="1042" x2="1518" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1558" y1="38" x2="1558" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1558" y1="1042" x2="1558" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1598" y1="38" x2="1598" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1598" y1="1042" x2="1598" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1638" y1="38" x2="1638" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1638" y1="1042" x2="1638" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1678" y1="38" x2="1678" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1678" y1="1042" x2="1678" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1718" y1="38" x2="1718" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1718" y1="1042" x2="1718" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1758" y1="38" x2="1758" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1758" y1="1042" x2="1758" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1798" y1="38" x2="1798" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1798" y1="1042" x2="1798" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1838" y1="38" x2="1838" y2="48" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1838" y1="1042" x2="1838" y2="1032" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1878" y1="38" x2="1878" y2="44" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1878" y1="1042" x2="1878" y2="1036" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="78" x2="44" y2="78" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="78" x2="1876" y2="78" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="118" x2="44" y2="118" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="118" x2="1876" y2="118" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="158" x2="44" y2="158" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="158" x2="1876" y2="158" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="198" x2="44" y2="198" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="198" x2="1876" y2="198" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="238" x2="48" y2="238" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="238" x2="1872" y2="238" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="278" x2="44" y2="278" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="278" x2="1876" y2="278" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="318" x2="44" y2="318" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="318" x2="1876" y2="318" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="358" x2="44" y2="358" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="358" x2="1876" y2="358" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="398" x2="44" y2="398" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="398" x2="1876" y2="398" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="438" x2="48" y2="438" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="438" x2="1872" y2="438" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="478" x2="44" y2="478" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="478" x2="1876" y2="478" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="518" x2="44" y2="518" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="518" x2="1876" y2="518" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="558" x2="44" y2="558" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="558" x2="1876" y2="558" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="598" x2="44" y2="598" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="598" x2="1876" y2="598" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="638" x2="48" y2="638" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="638" x2="1872" y2="638" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="678" x2="44" y2="678" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="678" x2="1876" y2="678" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="718" x2="44" y2="718" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="718" x2="1876" y2="718" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="758" x2="44" y2="758" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="758" x2="1876" y2="758" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="798" x2="44" y2="798" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="798" x2="1876" y2="798" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="838" x2="48" y2="838" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="838" x2="1872" y2="838" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="878" x2="44" y2="878" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="878" x2="1876" y2="878" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="918" x2="44" y2="918" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="918" x2="1876" y2="918" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="958" x2="44" y2="958" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="958" x2="1876" y2="958" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="998" x2="44" y2="998" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="998" x2="1876" y2="998" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="38" y1="1038" x2="48" y2="1038" stroke="#3A2A1C" stroke-width="0.8"/>
+<line x1="1882" y1="1038" x2="1872" y2="1038" stroke="#3A2A1C" stroke-width="0.8"/>
+<rect x="22" y="22" width="22" height="22" fill="#EEDDB8" stroke="#3A2A1C" stroke-width="1.4"/>
+<path d="M33 26L40 33L33 40L26 33Z" fill="#8C2F1F"/>
+<rect x="1876" y="22" width="22" height="22" fill="#EEDDB8" stroke="#3A2A1C" stroke-width="1.4"/>
+<path d="M1887 26L1894 33L1887 40L1880 33Z" fill="#8C2F1F"/>
+<rect x="22" y="1036" width="22" height="22" fill="#EEDDB8" stroke="#3A2A1C" stroke-width="1.4"/>
+<path d="M33 1040L40 1047L33 1054L26 1047Z" fill="#8C2F1F"/>
+<rect x="1876" y="1036" width="22" height="22" fill="#EEDDB8" stroke="#3A2A1C" stroke-width="1.4"/>
+<path d="M1887 1040L1894 1047L1887 1054L1880 1047Z" fill="#8C2F1F"/>
+<g opacity="0.95">
+<circle cx="960" cy="925" r="82" fill="#F3E6C8" fill-opacity="0.8" stroke="#3A2A1C" stroke-width="1.4"/>
+<circle cx="960" cy="925" r="76" fill="none" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1036.0" y1="925.0" x2="1042.0" y2="925.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1035.6" y1="932.4" x2="1038.6" y2="932.7" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1034.5" y1="939.8" x2="1037.5" y2="940.4" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1032.7" y1="947.1" x2="1035.6" y2="947.9" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1030.2" y1="954.1" x2="1033.0" y2="955.2" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1027.0" y1="960.8" x2="1029.7" y2="962.2" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1023.2" y1="967.2" x2="1025.7" y2="968.9" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1018.7" y1="973.2" x2="1021.1" y2="975.1" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1013.7" y1="978.7" x2="1018.0" y2="983.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1008.2" y1="983.7" x2="1010.1" y2="986.1" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1002.2" y1="988.2" x2="1003.9" y2="990.7" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="995.8" y1="992.0" x2="997.2" y2="994.7" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="989.1" y1="995.2" x2="990.2" y2="998.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="982.1" y1="997.7" x2="982.9" y2="1000.6" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="974.8" y1="999.5" x2="975.4" y2="1002.5" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="967.4" y1="1000.6" x2="967.7" y2="1003.6" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="960.0" y1="1001.0" x2="960.0" y2="1007.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="952.6" y1="1000.6" x2="952.3" y2="1003.6" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="945.2" y1="999.5" x2="944.6" y2="1002.5" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="937.9" y1="997.7" x2="937.1" y2="1000.6" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="930.9" y1="995.2" x2="929.8" y2="998.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="924.2" y1="992.0" x2="922.8" y2="994.7" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="917.8" y1="988.2" x2="916.1" y2="990.7" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="911.8" y1="983.7" x2="909.9" y2="986.1" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="906.3" y1="978.7" x2="902.0" y2="983.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="901.3" y1="973.2" x2="898.9" y2="975.1" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="896.8" y1="967.2" x2="894.3" y2="968.9" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="893.0" y1="960.8" x2="890.3" y2="962.2" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="889.8" y1="954.1" x2="887.0" y2="955.2" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="887.3" y1="947.1" x2="884.4" y2="947.9" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="885.5" y1="939.8" x2="882.5" y2="940.4" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="884.4" y1="932.4" x2="881.4" y2="932.7" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="884.0" y1="925.0" x2="878.0" y2="925.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="884.4" y1="917.6" x2="881.4" y2="917.3" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="885.5" y1="910.2" x2="882.5" y2="909.6" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="887.3" y1="902.9" x2="884.4" y2="902.1" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="889.8" y1="895.9" x2="887.0" y2="894.8" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="893.0" y1="889.2" x2="890.3" y2="887.8" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="896.8" y1="882.8" x2="894.3" y2="881.1" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="901.3" y1="876.8" x2="898.9" y2="874.9" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="906.3" y1="871.3" x2="902.0" y2="867.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="911.8" y1="866.3" x2="909.9" y2="863.9" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="917.8" y1="861.8" x2="916.1" y2="859.3" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="924.2" y1="858.0" x2="922.8" y2="855.3" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="930.9" y1="854.8" x2="929.8" y2="852.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="937.9" y1="852.3" x2="937.1" y2="849.4" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="945.2" y1="850.5" x2="944.6" y2="847.5" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="952.6" y1="849.4" x2="952.3" y2="846.4" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="960.0" y1="849.0" x2="960.0" y2="843.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="967.4" y1="849.4" x2="967.7" y2="846.4" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="974.8" y1="850.5" x2="975.4" y2="847.5" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="982.1" y1="852.3" x2="982.9" y2="849.4" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="989.1" y1="854.8" x2="990.2" y2="852.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="995.8" y1="858.0" x2="997.2" y2="855.3" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1002.2" y1="861.8" x2="1003.9" y2="859.3" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1008.2" y1="866.3" x2="1010.1" y2="863.9" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1013.7" y1="871.3" x2="1018.0" y2="867.0" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1018.7" y1="876.8" x2="1021.1" y2="874.9" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1023.2" y1="882.8" x2="1025.7" y2="881.1" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1027.0" y1="889.2" x2="1029.7" y2="887.8" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1030.2" y1="895.9" x2="1033.0" y2="894.8" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1032.7" y1="902.9" x2="1035.6" y2="902.1" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1034.5" y1="910.2" x2="1037.5" y2="909.6" stroke="#3A2A1C" stroke-width="0.7"/>
+<line x1="1035.6" y1="917.6" x2="1038.6" y2="917.3" stroke="#3A2A1C" stroke-width="0.7"/>
+<circle cx="960" cy="925" r="44.6" fill="none" stroke="#3A2A1C" stroke-width="0.6" stroke-dasharray="2 3"/>
+<path d="M960 925L993.3 938.8L957.7 930.5Z" fill="#8A6A45" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L993.3 938.8L962.3 919.5Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L973.8 958.3L954.5 927.3Z" fill="#8A6A45" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L973.8 958.3L965.5 922.7Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L946.2 958.3L954.5 922.7Z" fill="#8A6A45" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L946.2 958.3L965.5 927.3Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L926.7 938.8L957.7 919.5Z" fill="#8A6A45" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L926.7 938.8L962.3 930.5Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L926.7 911.2L962.3 919.5Z" fill="#8A6A45" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L926.7 911.2L957.7 930.5Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L946.2 891.7L965.5 922.7Z" fill="#8A6A45" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L946.2 891.7L954.5 927.3Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L973.8 891.7L965.5 927.3Z" fill="#8A6A45" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L973.8 891.7L954.5 922.7Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L993.3 911.2L962.3 930.5Z" fill="#8A6A45" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L993.3 911.2L957.7 919.5Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L996.7 961.7L953.6 931.4Z" fill="#3A2A1C" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L996.7 961.7L966.4 918.6Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L923.3 961.7L953.6 918.6Z" fill="#3A2A1C" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L923.3 961.7L966.4 931.4Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L923.3 888.3L966.4 918.6Z" fill="#3A2A1C" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L923.3 888.3L953.6 931.4Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L996.7 888.3L966.4 931.4Z" fill="#3A2A1C" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L996.7 888.3L953.6 918.6Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L1032.0 925.0L960.0 937.0Z" fill="#3A2A1C" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L1032.0 925.0L960.0 913.0Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L960.0 997.0L948.0 925.0Z" fill="#3A2A1C" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L960.0 997.0L972.0 925.0Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L888.0 925.0L960.0 913.0Z" fill="#3A2A1C" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L888.0 925.0L960.0 937.0Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M960 925L960.0 853.0L972.0 925.0Z" fill="#8C2F1F" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/><path d="M960 925L960.0 853.0L948.0 925.0Z" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="0.6" stroke-linejoin="round"/>
+<circle cx="960" cy="925" r="5" fill="#F3E6C8" stroke="#3A2A1C" stroke-width="1"/><circle cx="960" cy="925" r="2" fill="#3A2A1C"/>
+<path d="M960 831l6 10h-12z" fill="#8C2F1F"/>
+</g>
+</svg>
+<svg id="links" aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<div id="nodes"><div class="centre" style="left:960px;top:540px">Книжная карта</div></div>
+</div>
+</div>
+
+<style>
+#hint{position:fixed;z-index:3;left:0;top:0;padding:3px 10px 4px;border:1px solid rgba(58,42,28,.45);border-radius:14px;background:rgba(243,230,200,.92);color:var(--sepia);font-style:italic;font-size:17px;line-height:1.2;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
+#hint.on{opacity:1}
+#ctl{position:fixed;z-index:2;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+#ctl button{width:44px;height:44px;display:grid;place-items:center;padding:0;border:1.5px solid var(--ink);border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px rgba(58,42,28,.4),0 2px 6px rgba(20,12,4,.25);font-family:'Playfair Display',Georgia,serif;font-size:24px;line-height:1;cursor:pointer}
+#ctl button:hover{background:#fbf2dc}
+#ctl button:focus-visible{outline:2px dashed var(--red);outline-offset:3px}
+#scrim{position:fixed;inset:0;z-index:5;background:rgba(30,20,10,.28);opacity:0;pointer-events:none;transition:opacity .3s}
+#scrim.on{opacity:1;pointer-events:auto}
+#panel{position:fixed;z-index:6;top:0;right:0;bottom:0;width:min(440px,100%);display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#F7EDD5,#EEDDB8 60%,#DCC495);border-left:2.2px solid var(--ink);box-shadow:inset 7px 0 0 #EEDDB8,inset 8px 0 0 rgba(58,42,28,.55),-10px 0 30px rgba(20,12,4,.3);transform:translateX(105%);visibility:hidden;transition:transform .35s ease,visibility 0s .35s}
+#panel.on{transform:none;visibility:visible;transition:transform .35s ease}
+#panel header{position:relative;padding:26px 66px 14px 30px;border-bottom:1px solid rgba(58,42,28,.4)}
+#pt{margin:0;font:700 27px/1.12 'Playfair Display',Georgia,serif}
+#pa{margin:6px 0 0;font-style:italic;color:var(--sepia);font-size:20px;line-height:1.2}
+#x{position:absolute;right:14px;top:16px;width:44px;height:44px;border:1.5px solid var(--ink);border-radius:50%;background:var(--card);font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+#body:focus-visible{outline:2px dashed var(--red);outline-offset:-4px}
+#x:focus-visible{outline:2px dashed var(--red);outline-offset:3px}
+#body{flex:1;overflow-y:auto;padding:16px 30px 30px}
+#pd{margin:0 0 20px;font-size:20px;line-height:1.42}
+#body h3{margin:0;padding:14px 0 4px;border-top:1px solid rgba(58,42,28,.4);font:700 22px/1.15 'Playfair Display',Georgia,serif;color:var(--red)}
+#list{margin:0;padding:0;list-style:none}
+#list li{position:relative;padding:16px 0 16px 22px;border-bottom:1px dashed rgba(58,42,28,.35)}
+#list li:last-child{border-bottom:0}
+#list li::before{content:"";position:absolute;left:2px;top:24px;width:9px;height:9px;background:var(--red);transform:rotate(45deg)}
+#list b{display:block;font-size:22px;line-height:1.15;font-weight:700}
+#list i{display:block;color:var(--sepia);font-size:18px;margin:2px 0 6px}
+#list p{margin:0;font-size:18px;line-height:1.4}
+#list .empty{padding-left:0;font-style:italic;color:var(--sepia);font-size:20px;border:0}
+#list .empty::before{display:none}
+@media (max-width:700px){
+#panel{top:auto;left:0;width:100%;max-height:82dvh;border-left:0;border-top:2.2px solid var(--ink);border-radius:18px 18px 0 0;box-shadow:inset 0 7px 0 #EEDDB8,inset 0 8px 0 rgba(58,42,28,.55),0 -10px 30px rgba(20,12,4,.3);transform:translateY(105%);padding-bottom:env(safe-area-inset-bottom)}
+#panel header{padding:22px 62px 12px 20px}
+#pt{font-size:23px}
+#pa{font-size:18px}
+#body{padding:12px 20px 24px}
+#pd{font-size:18px;margin-bottom:16px}
+#body h3{font-size:20px}
+}
+</style>
+<div id="hint" aria-hidden="true">нажми, чтобы узнать, что читать дальше</div>
+<div id="ctl">
+<button type="button" id="zin" aria-label="Приблизить" title="Приблизить">+</button>
+<button type="button" id="zout" aria-label="Отдалить" title="Отдалить">−</button>
+<button type="button" id="zfit" aria-label="Показать всю карту" title="Показать всю карту"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/><path d="M10 6l4 4-4 4-4-4z" fill="#8C2F1F" stroke="none"/></svg></button>
+</div>
+<div id="scrim"></div>
+<aside id="panel" role="dialog" aria-modal="true" aria-labelledby="pt">
+<header>
+<h2 id="pt"></h2>
+<p id="pa"></p>
+<button type="button" id="x" aria-label="Закрыть" title="Закрыть">×</button>
+</header>
+<div id="body" tabindex="0">
+<p id="pd"></p>
+<h3>Что почитать дальше</h3>
+<ul id="list"></ul>
+</div>
+</aside>
+
+<script>
+{
+/* ================================================================
+   MAP DATA — всё содержимое карты. Меняйте только этот объект.
+
+   blocks  — ветви карты (по одной на писателя), до четырёх штук.
+     label   — подпись ветви на карте;
+     corner  — угол карты: "tl" (верх-лево), "tr" (верх-право),
+               "bl" (низ-лево), "br" (низ-право);
+     photo   — картинка-фон этого угла (файл рядом с index.html);
+     books   — книги ветви (сколько угодно, раскладка считается сама).
+   Книга: title — название на карте и в карточке; author — автор;
+          annotation — абзац в карточке;
+          suggestions — «Что почитать дальше»: { title, author, desc }.
+   Пустой список suggestions покажет «Скоро здесь появятся новые книги».
+   ================================================================ */
+const DATA = {
+  centre: "Книжная карта",
+  blocks: [
+    {
+      label: "Братья Стругацкие", corner: "tl", photo: "photos/strugatsky.jpg",
+      books: [
+        {
+          title: "Город Эмбер", author: "Джинн Дюпро",
+          annotation: "Подземный город, освещённый только фонарями, а запасы на исходе. Лина и Дун находят обрывки старой инструкции, которая может указать путь наружу.",
+          suggestions: [
+            { title: "«Люди Искры»", author: "Джинн Дюпро", desc: "Продолжение: жители Эмбера выходят на поверхность и пытаются поселиться в деревне, уцелевшей после катастрофы." },
+            { title: "«Дающий»", author: "Лоис Лоури", desc: "Идеальное общество без боли и воспоминаний: двенадцатилетнего Джонаса выбирают хранителем памяти человечества, и он узнаёт правду." }
+          ]
+        },
+        {
+          title: "451° по Фаренгейту", author: "Рэй Брэдбери",
+          annotation: "В Америке будущего книги запрещены, и пожарный Гай Монтэг их сжигает — пока не начинает сомневаться.",
+          suggestions: [
+            { title: "«Вино из одуванчиков»", author: "Рэй Брэдбери", desc: "Лето 1928 года в городке Гринтаун, штат Иллинойс, глазами двенадцатилетнего Дугласа." },
+            { title: "«Момо»", author: "Михаэль Энде", desc: "В старом амфитеатре на окраине большого города девочка Момо борется с серыми господами, которые крадут у людей время." },
+            { title: "«Скотный двор»", author: "Джордж Оруэлл", desc: "Животные изгоняют хозяина фермы и строят «справедливое» общество, но власть постепенно захватывают свиньи." }
+          ]
+        },
+        {
+          title: "Цикл книг о Перси Джексоне", author: "Рик Риордан",
+          annotation: "Современная Америка: двенадцатилетний Перси узнаёт, что он сын Посейдона, и отправляется в походы среди греческих богов и чудовищ.",
+          suggestions: [
+            { title: "«Герои Олимпа»", author: "Рик Риордан", desc: "Продолжение: лагерь римских полубогов объединяется с греческими героями." }
+          ]
+        }
+      ]
+    },
+    {
+      label: "Вальтер Скотт", corner: "tr", photo: "photos/scott.jpg",
+      books: [
+        {
+          title: "Чёрная стрела", author: "Роберт Льюис Стивенсон",
+          annotation: "Англия времён Войны Алой и Белой розы: юный Дик Шелтон присоединяется к лесным братьям «Чёрной стрелы», чтобы узнать, кто убил его отца.",
+          suggestions: [
+            { title: "«Принц и нищий»", author: "Марк Твен", desc: "Лондон эпохи Тюдоров: принц и мальчик-нищий, похожие как две капли воды, меняются местами." },
+            { title: "«Похищенный»", author: "Роберт Льюис Стивенсон", desc: "Шотландия, 1751 год: юного сироту Дэвида Бэлфура похищают по сговору с родным дядей, и он бежит через горы вместе с мятежником Аланом Бреком." }
+          ]
+        },
+        {
+          title: "Орёл Девятого легиона", author: "Розмари Сатклиф",
+          annotation: "Римская Британия, II век: молодой центурион Марк уходит за Адрианов вал, чтобы вернуть пропавшего орла легиона, которым командовал его отец.",
+          suggestions: [
+            { title: "«Факелоносцы»", author: "Розмари Сатклиф", desc: "V век: последние римские легионы покидают Британию, а один офицер остаётся." },
+            { title: "«Бен-Гур»", author: "Лью Уоллес", desc: "Иудея и Рим: иудейский князь становится галерным рабом и берёт реванш в знаменитой гонке колесниц." }
+          ]
+        },
+        {
+          title: "«Сын Зевса» / «В глубь веков» / «Герой Саламина»", author: "Любовь Воронкова",
+          annotation: "Юность и походы Александра Македонского — от Македонии до Персии и Индии, — и Фемистокл, который привёл Афины к победе над персидским флотом при Саламине.",
+          suggestions: [
+            { title: "«Мессенские войны»", author: "Любовь Воронкова", desc: "Долгая война Спарты за покорение соседней Мессении." },
+            { title: "«Огни на курганах»", author: "Василий Ян", desc: "Поход Александра Македонского в Среднюю Азию глазами скифов и согдийцев, защищающих свою землю." }
+          ]
+        },
+        {
+          title: "По следам солнечного камня", author: "Ромуальдас Неймантас",
+          annotation: "В верховьях Енисея археологи нашли подвески из прибалтийского янтаря. Как он туда попал? Автор отвечает остросюжетной повестью о путешествии через Европу, Африку и Азию.",
+          suggestions: [
+            { title: "«Слоны Ганнибала»", author: "Александр Немировский", desc: "Война Рима и Карфагена: армия Ганнибала со слонами переходит через Альпы." },
+            { title: "«Финикийский корабль»", author: "Василий Ян", desc: "Плавание с финикийскими купцами по древнему Средиземному морю." }
+          ]
+        }
+      ]
+    },
+    {
+      label: "Рафаэль Сабатини", corner: "br", photo: "photos/sabatini.jpg",
+      books: [
+        {
+          title: "Всадник без головы", author: "Майн Рид",
+          annotation: "Техас, 1850-е: в прерии появляется всадник без головы, а мустангера Мориса Джеральда обвиняют в убийстве.",
+          suggestions: [
+            { title: "«Последний из могикан»", author: "Фенимор Купер", desc: "Леса Северной Америки, 1757 год: охотник Соколиный Глаз и двое могикан ведут двух сестёр через охваченные войной земли." },
+            { title: "«Налегке»", author: "Марк Твен", desc: "Сам Твен рассказывает о своих годах в Неваде во время серебряной лихорадки. Смешно — и всё правда." }
+          ]
+        },
+        {
+          title: "Цикл книг о Виннету", author: "Карл Мэй",
+          annotation: "Дикий Запад: немецкий землемер по прозвищу Олд Шеттерхенд становится кровным братом вождя апачей Виннету.",
+          suggestions: [
+            { title: "«Зверобой»", author: "Фенимор Купер", desc: "Первое приключение юного охотника Натти Бампо на лесном озере в американской глуши, 1740-е годы." },
+            { title: "«Смок Беллью»", author: "Джек Лондон", desc: "Золотая лихорадка на Клондайке: городской журналист становится золотоискателем в снегах Юкона." }
+          ]
+        }
+      ]
+    },
+    {
+      label: "Александр Беляев", corner: "bl", photo: "photos/belyaev.jpg",
+      books: [
+        {
+          title: "Двадцать тысяч лье под водой", author: "Жюль Верн",
+          annotation: "Биолог Аронакс и гарпунщик Нед Ленд охотятся за загадочным морским чудовищем, которое оказывается подводной лодкой капитана Немо.",
+          suggestions: [
+            { title: "«Таинственный остров»", author: "Жюль Верн", desc: "Беглецы, выброшенные ураганом на необитаемый остров, строят там целую цивилизацию и постепенно раскрывают его тайну." },
+            { title: "«Человек-амфибия»", author: "Александр Беляев", desc: "Аргентина: юношу, который может дышать под водой, выслеживает ловец жемчуга." }
+          ]
+        },
+        {
+          title: "Затерянный мир", author: "Артур Конан Дойл",
+          annotation: "На неприступном плато в бассейне Амазонки профессор Челленджер и его спутники находят «затерянный мир», где сохранились динозавры.",
+          suggestions: [
+            { title: "«Плутония»", author: "Владимир Обручев", desc: "Арктическая экспедиция попадает в мир внутри Земли, где живут мамонты и динозавры." },
+            { title: "«Земля Санникова»", author: "Владимир Обручев", desc: "Тёплая затерянная земля в Ледовитом океане, где нашло приют исчезнувшее племя онкилонов." }
+          ]
+        }
+      ]
+    }
+  ]
+};
+const EMPTY_TEXT = "Скоро здесь появятся новые книги";
+/* ================================================================ */
+
+const W = 1920, H = 1080;
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- layout, computed from DATA ---------- */
+const L = {
+  cx: 960, cy: 540,          /* centre oval */
+  branchDX: 330,             /* branch centre: horizontal offset from the map centre */
+  branchDY: 235,             /* branch centre: vertical offset from the map centre */
+  leafW: 310, leafH: 92,
+  leafEdge: 62,              /* distance of a leaf from the left/right map edge */
+  step: 104,                 /* preferred vertical gap between book underlines */
+  top: [150, 505], bottom: [612, 1012]   /* allowed underline range per half */
+};
+const CORNERS = { tl: [-1, -1], tr: [1, -1], bl: [-1, 1], br: [1, 1] };
+
+const photosEl = document.getElementById('photos');
+const nodesEl = document.getElementById('nodes');
+const linksEl = document.getElementById('links');
+nodesEl.querySelector('.centre').textContent = DATA.centre;
+
+const BOOKS = [];   /* flat list: { book, el } */
+const branches = [];
+DATA.blocks.forEach((blk, bi) => {
+  const [sx, sy] = CORNERS[blk.corner] || CORNERS[['tl', 'tr', 'bl', 'br'][bi % 4]];
+  const bx = L.cx + sx * L.branchDX, by = L.cy + sy * L.branchDY;
+
+  /* photo: one quadrant, faded toward the centre and the edges by a mask */
+  if (blk.photo) {
+    const p = document.createElement('div');
+    p.className = 'photo';
+    const pw = 1010, ph = 640;
+    const px = sx < 0 ? -20 : W - pw + 20, py = sy < 0 ? -25 : H - ph + 25;
+    const mx = sx < 0 ? 46 : 54, my = sy < 0 ? 46 : 54;
+    const mask = `radial-gradient(ellipse 52% 54% at ${mx}% ${my}%, #000 0%, rgba(0,0,0,.85) 38%, rgba(0,0,0,.4) 68%, transparent 100%)`;
+    Object.assign(p.style, { left: px + 'px', top: py + 'px', width: pw + 'px', height: ph + 'px',
+      backgroundImage: `url("${blk.photo}")`, maskImage: mask, webkitMaskImage: mask });
+    photosEl.appendChild(p);
+  }
+
+  /* branch label */
+  const br = document.createElement('div');
+  br.className = 'branch';
+  br.textContent = blk.label;
+  br.style.left = bx + 'px'; br.style.top = by + 'px';
+  nodesEl.appendChild(br);
+
+  /* books: stacked on the outer side, spread around the branch height */
+  const n = blk.books.length;
+  const [lo, hi] = sy < 0 ? L.top : L.bottom;
+  const step = n > 1 ? Math.min(L.step, (hi - lo) / (n - 1)) : 0;
+  let first = by - step * (n - 1) / 2;
+  first = Math.max(lo, Math.min(hi - step * (n - 1), first));
+  const side = sx < 0 ? 'L' : 'R';
+  const leafX = sx < 0 ? L.leafEdge : W - L.leafEdge - L.leafW;
+  const ends = [];
+  blk.books.forEach((book, k) => {
+    const uy = first + k * step;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'leaf ' + side;
+    b.style.left = leafX + 'px'; b.style.top = (uy - L.leafH) + 'px';
+    b.innerHTML = `<span><span class="t">${esc(book.title)}</span><br><span class="a">(${esc(book.author)})</span></span>`;
+    nodesEl.appendChild(b);
+    BOOKS.push({ book, el: b });
+    ends.push([sx < 0 ? leafX + L.leafW : leafX, uy]);
+  });
+  branches.push({ el: br, bx, by, sx, ends });
+});
+
+/* connectors: redrawn once fonts are in, because branch widths depend on them */
+const cub = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`; };
+function drawLinks() {
+  let out = '';
+  for (const b of branches) {
+    const main = cub(L.cx, L.cy, b.bx, b.by);
+    out += `<path d="${main}" fill="none" stroke="#EEDDB8" stroke-width="8" stroke-linecap="round" opacity=".9"/><path d="${main}" fill="none" stroke="#3A2A1C" stroke-width="2.8" stroke-linecap="round"/>`;
+    const ox = b.bx + b.sx * (b.el.offsetWidth / 2 - 6);
+    for (const [ex, ey] of b.ends) {
+      const d = cub(ox, b.by, ex, ey);
+      out += `<path d="${d}" fill="none" stroke="#EEDDB8" stroke-width="5.5" stroke-linecap="round" opacity=".85"/><path d="${d}" fill="none" stroke="#6B4A2B" stroke-width="1.8" stroke-linecap="round"/>`;
+    }
+  }
+  linksEl.innerHTML = out;
+}
+drawLinks();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawLinks);
+
+const vp = document.getElementById('vp'), world = document.getElementById('world');
+const hint = document.getElementById('hint');
+const panel = document.getElementById('panel'), scrim = document.getElementById('scrim');
+const list = document.getElementById('list'), pbody = document.getElementById('body');
+const leaves = BOOKS.map(b => b.el);
+
+/* ---------- zoom & pan ---------- */
+let s = 1, tx = 0, ty = 0, fit = 1, touched = false;
+const vw = () => vp.clientWidth, vh = () => vp.clientHeight;
+const minS = () => fit * 0.6, maxS = () => Math.max(fit * 8, 3);
+
+function clamp() {
+  /* keep the centre of the screen over the map */
+  tx = Math.min(vw() / 2, Math.max(vw() / 2 - W * s, tx));
+  ty = Math.min(vh() / 2, Math.max(vh() / 2 - H * s, ty));
+}
+let raf = 0;
+function apply() {
+  clamp();
+  world.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; updateHint(); });
+}
+function zoomAt(f, px, py) {
+  const ns = Math.min(maxS(), Math.max(minS(), s * f));
+  f = ns / s;
+  tx = px - (px - tx) * f; ty = py - (py - ty) * f; s = ns;
+  touched = true; apply();
+}
+function fitView() {
+  const pad = vw() < 700 ? 8 : 24;
+  fit = Math.min((vw() - pad * 2) / W, (vh() - pad * 2) / H);
+  s = fit; tx = (vw() - W * s) / 2; ty = (vh() - H * s) / 2;
+  apply();
+}
+function onResize() {
+  if (!touched) return fitView();
+  const z = s / fit, cxw = (vw0 / 2 - tx) / s, cyw = (vh0 / 2 - ty) / s;
+  const pad = vw() < 700 ? 8 : 24;
+  fit = Math.min((vw() - pad * 2) / W, (vh() - pad * 2) / H);
+  s = fit * z; tx = vw() / 2 - cxw * s; ty = vh() / 2 - cyw * s;
+  vw0 = vw(); vh0 = vh(); apply();
+}
+let vw0 = vw(), vh0 = vh();
+const ro = new ResizeObserver(() => { onResize(); vw0 = vw(); vh0 = vh(); });
+ro.observe(vp);
+fitView();
+
+vp.addEventListener('wheel', e => {
+  e.preventDefault();
+  const k = e.ctrlKey ? 0.01 : 0.0018;
+  const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  const r = vp.getBoundingClientRect();
+  zoomAt(Math.exp(-d * k), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+const pts = new Map();
+let moved = false, startX = 0, startY = 0, lastMid = null, lastDist = 0, captured = false;
+function mid() { const a = [...pts.values()]; return a.length === 1 ? { x: a[0].x, y: a[0].y } : { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; }
+function dist() { const a = [...pts.values()]; return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); }
+vp.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 1) { moved = false; startX = e.clientX; startY = e.clientY; }
+  if (pts.size === 2) moved = true;
+  lastMid = mid(); lastDist = dist();
+});
+vp.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) moved = true;
+  if (!moved) return;
+  if (!captured) { try { vp.setPointerCapture(e.pointerId); } catch (_) {} captured = true; vp.classList.add('drag'); }
+  const m = mid(), r = vp.getBoundingClientRect();
+  tx += m.x - lastMid.x; ty += m.y - lastMid.y; touched = true;
+  if (pts.size >= 2) {
+    const d = dist();
+    if (lastDist > 0 && d > 0) { zoomAt(d / lastDist, m.x - r.left, m.y - r.top); }
+    lastDist = d;
+  }
+  lastMid = m; apply();
+});
+function up(e) {
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId);
+  if (pts.size === 0) { captured = false; vp.classList.remove('drag'); setTimeout(() => { moved = false; }, 0); }
+  lastMid = pts.size ? mid() : null; lastDist = dist();
+}
+vp.addEventListener('pointerup', up);
+vp.addEventListener('pointercancel', up);
+/* a drag must not count as a click on a book */
+vp.addEventListener('click', e => { if (moved && e.detail !== 0) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+
+function zoomCentre(f) { zoomAt(f, vw() / 2, vh() / 2); }
+document.getElementById('zin').addEventListener('click', () => zoomCentre(1.5));
+document.getElementById('zout').addEventListener('click', () => zoomCentre(1 / 1.5));
+document.getElementById('zfit').addEventListener('click', () => { touched = false; fitView(); });
+
+/* ---------- hint when zoomed in on a book ---------- */
+let nearLeaf = null;
+function updateHint() {
+  let best = null, bd = Infinity;
+  if (s / fit >= 2 && !panel.classList.contains('on')) {
+    const cx = vw() / 2, cy = vh() / 2, lim = Math.min(vw(), vh()) * 0.3;
+    for (const l of leaves) {
+      const r = l.getBoundingClientRect();
+      const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
+      if (d < lim && d < bd) { bd = d; best = l; }
+    }
+  }
+  if (nearLeaf && nearLeaf !== best) nearLeaf.classList.remove('near');
+  nearLeaf = best;
+  if (!best) { hint.classList.remove('on'); return; }
+  best.classList.add('near');
+  const r = best.getBoundingClientRect(), hw = hint.offsetWidth, hh = hint.offsetHeight;
+  let x = r.left + r.width / 2 - hw / 2, y = r.bottom + 8;
+  if (y + hh > vh() - 8) y = r.top - hh - 8;
+  x = Math.max(8, Math.min(vw() - hw - 8, x));
+  y = Math.max(8, Math.min(vh() - hh - 8, y));
+  hint.style.transform = `translate(${x}px,${y}px)`;
+  hint.classList.add('on');
+}
+
+/* ---------- book card ---------- */
+let opener = null;
+function openPanel(i) {
+  const { book, el } = BOOKS[i], items = book.suggestions || [];
+  document.getElementById('pt').textContent = book.title;
+  document.getElementById('pa').textContent = book.author;
+  const pd = document.getElementById('pd');
+  pd.textContent = book.annotation || '';
+  pd.hidden = !book.annotation;
+  list.innerHTML = items.length
+    ? items.map(b => `<li><b>${esc(b.title)}</b><i>${esc(b.author)}</i><p>${esc(b.desc)}</p></li>`).join('')
+    : `<li class="empty">${esc(EMPTY_TEXT)}</li>`;
+  pbody.scrollTop = 0;
+  leaves.forEach(l => l.classList.toggle('open', l === el));
+  opener = el;
+  panel.classList.add('on'); scrim.classList.add('on');
+  hint.classList.remove('on');
+  setTimeout(() => document.getElementById('x').focus({ preventScroll: true }), 50);
+}
+function closePanel() {
+  if (!panel.classList.contains('on')) return;
+  panel.classList.remove('on'); scrim.classList.remove('on');
+  leaves.forEach(l => l.classList.remove('open'));
+  if (opener) opener.focus({ preventScroll: true });
+  opener = null; updateHint();
+}
+leaves.forEach((l, i) => l.addEventListener('click', () => openPanel(i)));
+document.getElementById('x').addEventListener('click', closePanel);
+scrim.addEventListener('click', closePanel);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closePanel(); return; }
+  if (panel.classList.contains('on')) {
+    if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === document.getElementById('x') ? pbody : document.getElementById('x')).focus(); }
+    return;
+  }
+  if (e.key === '+' || e.key === '=') zoomCentre(1.5);
+  else if (e.key === '-' || e.key === '_') zoomCentre(1 / 1.5);
+  else if (e.key === '0') { touched = false; fitView(); }
+});
+/* keep a keyboard-focused book on screen */
+leaves.forEach(l => l.addEventListener('focus', () => {
+  const r = l.getBoundingClientRect();
+  if (r.right < 0 || r.left > vw() || r.bottom < 0 || r.top > vh()) {
+    tx += vw() / 2 - (r.left + r.width / 2); ty += vh() / 2 - (r.top + r.height / 2); apply();
+  }
+}));
+}
+</script>
+</body>
+</html>
